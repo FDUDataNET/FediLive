@@ -4,13 +4,8 @@ import html
 import requests
 import argparse
 import time
-from multiprocessing import Process, Queue
-
-parser = argparse.ArgumentParser(description='Process some integers.')
-parser.add_argument('--id', type=int, help='this worker id')
-parser.add_argument('--processnum', type=int, default=1, help='processing num')
-process_num = parser.parse_args().processnum
-worker_id = parser.parse_args().id
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 
 livefeeds_file = "livefeeds.json"
 sentiment_file = "data/sentimentscores.json"
@@ -60,7 +55,7 @@ def content_process(sentence, sid):
     decoded_text = html.unescape(cleaned_text)
     return analyze_sentiment(decoded_text, sid)
 
-def process_task(data_slice, queue):
+def process_task(data_slice):
     result = dict()
     for status in data_slice:
         if status['language'] != 'en':
@@ -74,30 +69,32 @@ def process_task(data_slice, queue):
         except Exception as e:
             error_message = f"Error processing sid {status['sid']}: {str(e)}"
             print(error_message)
-    queue.put(result)
+    return result
+
+
+def collect_results(data, process_num):
+    """Merge worker results in slice order and propagate worker failures."""
+    final_result = {}
+    with ProcessPoolExecutor(max_workers=process_num, mp_context=get_context("spawn")) as executor:
+        slices = (data[i::process_num] for i in range(process_num))
+        for result in executor.map(process_task, slices):
+            final_result.update(result)
+    return final_result
+
 
 if __name__ == "__main__":
-    with open(livefeeds_file, 'r') as file:
+    parser = argparse.ArgumentParser(description="Analyze sentiment in Mastodon posts.")
+    parser.add_argument("--id", type=int, help="Worker ID")
+    parser.add_argument("--processnum", type=int, default=1, help="Number of worker processes")
+    args = parser.parse_args()
+    if args.processnum < 1:
+        parser.error("--processnum must be positive")
+
+    with open(livefeeds_file, "r") as file:
         data = json.load(file)
 
-    data_slices = [data[i::process_num] for i in range(process_num)]
+    final_result = collect_results(data, args.processnum)
 
-    process_list = []
-    
-    queue = Queue()
-
-    for i in range(process_num):
-        p = Process(target=process_task, args=(data_slices[i],queue))
-        p.start()
-        process_list.append(p)
-
-    for p in process_list:
-        p.join()
-
-    final_result = {}
-    while not queue.empty():
-        final_result.update(queue.get())
-    
     with open(sentiment_file, "w") as save_f:
         json.dump(final_result, save_f, ensure_ascii=False, indent=4)
     
