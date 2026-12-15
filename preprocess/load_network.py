@@ -2,6 +2,32 @@ import json
 import networkx as nx
 from pathlib import Path
 import argparse
+from urllib.parse import urlparse
+
+
+def extract_instance(user_url):
+    """Use the account URL hostname when no instance metadata is available."""
+    if not isinstance(user_url, str):
+        return "unknown"
+    try:
+        return urlparse(user_url).hostname or "unknown"
+    except ValueError:
+        return "unknown"
+
+
+def _add_account(graph, account, *, keep_attributes=False):
+    """Prefer explicit instance metadata over a previously inferred hostname."""
+    url = account["url"]
+    instance = account.get("instance")
+    if not instance or instance == "unknown":
+        instance = graph.nodes.get(url, {}).get("instance")
+    if not instance or instance == "unknown":
+        instance = extract_instance(url)
+
+    attributes = dict(account) if keep_attributes else {}
+    attributes["instance"] = instance
+    graph.add_node(url, **attributes)
+
 
 def load_replies_to_network(json_files, G:nx.DiGraph=None):
     """
@@ -36,8 +62,8 @@ def load_replies_to_network(json_files, G:nx.DiGraph=None):
                 if not user_url or not reply_to_url:
                     continue
 
-                G.add_node(user_url)
-                G.add_node(reply_to_url)
+                _add_account(G, entry["acct"])
+                _add_account(G, entry["reply_to_acct"])
 
                 # Add a directed edge from the replier to the user they replied to
                 G.add_edge(user_url, reply_to_url, interaction="reply")
@@ -76,15 +102,14 @@ def load_boosters_favorites_to_network(json_files, G:nx.DiGraph=None):
                     continue
 
                 # Add the post author as a node
-                G.add_node(post_author_url, **entry.get("acct", {}))
+                _add_account(G, entry["acct"], keep_attributes=True)
 
                 # Process boosters (reblogs)
                 for booster in entry.get("reblogs", []):
                     if isinstance(booster, dict):  # Ensure booster is a dictionary
                         booster_url = booster.get("url")
                         if booster_url:
-                            # G.add_node(booster_url, **booster)
-                            G.add_node(booster_url)
+                            _add_account(G, booster)
                             G.add_edge(booster_url, post_author_url, interaction="boost")  # Add boost edge
 
                 # Process favourites
@@ -92,7 +117,7 @@ def load_boosters_favorites_to_network(json_files, G:nx.DiGraph=None):
                     if isinstance(favoriter, dict):  # Ensure favoriter is a dictionary
                         favoriter_url = favoriter.get("url")
                         if favoriter_url:
-                            G.add_node(favoriter_url)
+                            _add_account(G, favoriter)
                             G.add_edge(favoriter_url, post_author_url, interaction="favorite")  # Add favorite edge
     return G
 

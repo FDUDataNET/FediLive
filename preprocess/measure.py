@@ -46,7 +46,7 @@ def group_nodes_by_instance(graph: nx.Graph):
     """
     instance_subgraphs = defaultdict(list)
     for node, data in graph.nodes(data=True):
-        instance = data.get('instance', "unknown")
+        instance = data.get('instance') or "unknown"
         instance_subgraphs[instance].append(node)
     
     # Create subgraphs directly using nx.subgraph
@@ -94,7 +94,8 @@ def analyze_grouped_subgraphs(graph, group_type='instance'):
 
 def analyze_cross_instance_statistics(graph: nx.Graph):
     """
-    Analyze cross-instance interactions and compute relevant statistics.
+    Count edges between two known, distinct instances.
+    Edges with unknown endpoints remain in the total edge denominator.
 
     Parameters
     ----------
@@ -110,11 +111,14 @@ def analyze_cross_instance_statistics(graph: nx.Graph):
     # Total edges in the graph
     total_edges = graph.number_of_edges()
 
-    # Find cross-instance edges
-    cross_instance_edges = [
-        (u, v) for u, v in graph.edges()
-        if graph.nodes[u].get("instance") != graph.nodes[v].get("instance")
-    ]
+    cross_instance_edges = []
+    for u, v in graph.edges():
+        source = graph.nodes[u].get("instance")
+        target = graph.nodes[v].get("instance")
+        if not source or not target or "unknown" in (source, target):
+            continue
+        if source != target:
+            cross_instance_edges.append((u, v))
     num_cross_instance_edges = len(cross_instance_edges)
 
     # Compute cross-instance edge ratio
