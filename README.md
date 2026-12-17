@@ -1,5 +1,9 @@
 # FediLive
 
+[![MIT License](https://img.shields.io/github/license/FDUDataNET/FediLive)](LICENSE)
+[![Latest FediLive project release](https://img.shields.io/github/v/release/FDUDataNET/FediLive?label=project%20release&color=brightgreen)](https://github.com/FDUDataNET/FediLive/releases)
+[![Python 3.9–3.13](https://img.shields.io/badge/python-3.9--3.13-blue)](docs/multi.md#install)
+
 [Paper · WWW Companion 2025](https://doi.org/10.1145/3701716.3715298) · [Dataset · Zenodo](https://zenodo.org/records/14869106) · [Single guide](https://github.com/FDUDataNET/FediLive/blob/Single/docs/single.md) · [Multi guide](docs/multi.md)
 
 FediLive collects snapshots of public activity across Mastodon instances for a time window you choose. It first looks for the most recent post in that window on each instance’s local public timeline. Subsequent rounds work backwards through earlier posts, one hour at a time.
