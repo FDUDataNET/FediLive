@@ -1,5 +1,9 @@
 # FediLive · Single
 
+[![MIT License](https://img.shields.io/github/license/FDUDataNET/FediLive)](LICENSE)
+[![Latest FediLive project release](https://img.shields.io/github/v/release/FDUDataNET/FediLive?label=project%20release&color=brightgreen)](https://github.com/FDUDataNET/FediLive/releases)
+[![Python 3.9–3.13](https://img.shields.io/badge/python-3.9--3.13-blue)](docs/single.md#install)
+
 [Single guide](docs/single.md) · [Project overview](https://github.com/FDUDataNET/FediLive/blob/Multi/README.md) · [Dataset](https://zenodo.org/records/14869106) · [Citation](https://github.com/FDUDataNET/FediLive/blob/Multi/README.md#citation)
 
 Collect public Mastodon posts and replies across instances from a single machine. FediLive stores crawl progress and results in a local SQLite database and exports posts, reblogs and favourites to JSON.
